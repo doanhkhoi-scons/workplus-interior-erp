@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work+ Interior | Quản Lý Sản Xuất & Thi Công Nội Thất</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Tùy chỉnh thanh cuộn tinh tế cho bảng Kanban và Sidebar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .kanban-column {
+            min-width: 310px;
+            max-width: 310px;
+        }
+        .dragging {
+            opacity: 0.5;
+            transform: rotate(2deg);
+        }
+        .drag-over {
+            background-color: #eef2ff !important;
+            border: 2px dashed #6366f1 !important;
+        }
+        /* Custom range slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none sm:select-auto">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- AUTH OVERLAY (ĐĂNG NHẬP / TẠO TÀI KHOẢN) -->
+    <div id="authOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div class="bg-indigo-600 px-6 py-5 text-white">
+                <div class="flex items-center gap-2.5 mb-1">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center font-bold text-lg">W+</div>
+                    <div>
+                        <h2 class="text-lg font-bold leading-tight">Work+ Interior</h2>
+                        <p class="text-xs text-indigo-100">Đăng nhập để truy vết lịch sử thao tác đơn hàng</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 bg-slate-50">
+                <button type="button" id="authTabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white">Đăng nhập</button>
+                <button type="button" id="authTabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-700">Tạo tài khoản</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên đăng nhập *</label>
+                    <input type="text" id="loginUsername" required placeholder="VD: admin" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu *</label>
+                    <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                </div>
+                <p id="authError" class="text-xs text-rose-600 font-medium hidden"></p>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                    Đăng Nhập
+                </button>
+                <p class="text-[11px] text-slate-400 text-center">Tài khoản mặc định: <strong class="text-slate-600">admin</strong> / <strong class="text-slate-600">123456</strong> (hoặc tự tạo tài khoản mới)</p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="p-6 space-y-3.5 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên hiển thị *</label>
+                    <input type="text" id="regFullName" required placeholder="VD: Nguyễn Minh Tuấn" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên đăng nhập *</label>
+                        <input type="text" id="regUsername" required placeholder="VD: tuan_xuong" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Vai trò / Bộ phận</label>
+                        <select id="regRole" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                            <option value="Quản lý">Quản lý</option>
+                            <option value="Thiết kế">Thiết kế</option>
+                            <option value="Báo giá">Báo giá</option>
+                            <option value="Xưởng SX">Xưởng SX</option>
+                            <option value="Lắp đặt">Lắp đặt</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu *</label>
+                    <input type="password" id="regPassword" required minlength="4" placeholder="Tối thiểu 4 ký tự" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                </div>
+                <p id="regError" class="text-xs text-rose-600 font-medium hidden"></p>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                    Tạo Tài Khoản & Đăng Nhập
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 h-14 px-4 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    W+
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 tracking-tight text-base">Work+ Interior</span>
+                        <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">Xưởng & Công Trình</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Search & Quick Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="relative hidden md:block w-72 lg:w-80">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="searchInput" placeholder="Tìm đơn hàng, mã ván, mã da, màu sơn..." 
+                    class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 rounded-lg outline-none transition-all">
+            </div>
+
+            <button onclick="openOrderModal()" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg shadow-sm transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tạo Đơn Hàng</span>
+            </button>
+
+            <!-- User Profile & Logout -->
+            <div id="userHeaderBadge" class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs" id="userAvatarInitials">AD</div>
+                <div class="leading-tight hidden md:block">
+                    <div id="headerUserName" class="text-xs font-semibold text-slate-800 max-w-[120px] truncate">Quản trị</div>
+                    <div id="headerUserRole" class="text-[10px] text-slate-500">Quản lý</div>
+                </div>
+                <button onclick="logout()" title="Đăng xuất / Đổi tài khoản" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="relative" id="dataMenuWrapper">
+                <button onclick="toggleDataMenu()" title="Sao lưu & Dữ liệu" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                </button>
+                <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50 text-sm">
+                    <div class="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">Quản lý dữ liệu</div>
+                    <button onclick="exportCSV()" class="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Xuất báo cáo Excel (CSV)
+                    </button>
+                    <button onclick="exportJSON()" class="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> Sao lưu file JSON
+                    </button>
+                    <div class="border-t border-slate-100 my-1"></div>
+                    <button onclick="openConfirmResetModal()" class="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Khôi phục dữ liệu mẫu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+        <!-- Left Sidebar (Hierarchy Navigation: Project -> Sub-projects) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-68 bg-white border-r border-slate-200 flex flex-col z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0" style="width: 270px;">
+            
+            <!-- Mobile Search -->
+            <div class="p-3 border-b border-slate-100 md:hidden">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="mobileSearchInput" placeholder="Tìm mã ván, đơn hàng..." 
+                        class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 rounded-lg outline-none">
+                </div>
+            </div>
+
+            <!-- Section: Projects -->
+            <div class="p-3.5 border-b border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Dự Án (Projects)</span>
+                    <button onclick="openProjectModal()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-indigo-50">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Mới
+                    </button>
+                </div>
+                <div id="projectList" class="space-y-1">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Section: Sub-projects / Units -->
+            <div class="flex-1 overflow-y-auto p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Công Trình Con / Căn</span>
+                    <button onclick="openSubProjectModal()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-indigo-50">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm căn
+                    </button>
+                </div>
+                <div id="subProjectList" class="space-y-1">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-3 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-500 flex items-center justify-between">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đã lưu tự động
+                </span>
+                <span id="totalStorageCount" class="font-medium text-slate-700">0 đơn</span>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50/60">
+            
+            <!-- Workspace Top Bar: Breadcrumb, KPIs, View Switcher -->
+            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 shrink-0">
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                    <!-- Title & Context -->
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 mb-0.5">
+                            <span>Dự án</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            <span id="breadcrumbProject" class="font-medium text-indigo-600">Tiamora</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            <span id="breadcrumbSubProject" class="font-medium text-slate-700">Tất cả công trình con</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <h1 id="workspaceTitle" class="text-lg sm:text-xl font-bold text-slate-900">Dự án Tiamora</h1>
+                            <span id="workspaceBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Tất cả hạng mục</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI Summary Strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-500 font-medium">Tổng đơn hàng</div>
+                                <div id="kpiTotal" class="text-base font-bold text-slate-800 leading-tight">0</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-500 font-medium">Tiến độ TB</div>
+                                <div id="kpiAvgProgress" class="text-base font-bold text-emerald-700 leading-tight">0%</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="hammer" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-500 font-medium">Đang SX & Vật tư</div>
+                                <div id="kpiInProduction" class="text-base font-bold text-amber-700 leading-tight">0</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-500 font-medium">Cần lưu ý / Trễ</div>
+                                <div id="kpiUrgent" class="text-base font-bold text-rose-600 leading-tight">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View Switcher Tabs & Quick Filters -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mt-3.5 pt-3 border-t border-slate-100">
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+                        <button onclick="switchView('kanban')" id="tabKanban" class="view-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+                            <i data-lucide="kanban" class="w-4 h-4"></i> Bảng Quy Trình (6 Bước)
+                        </button>
+                        <button onclick="switchView('list')" id="tabList" class="view-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">
+                            <i data-lucide="list-tree" class="w-4 h-4"></i> Danh Sách Theo Căn
+                        </button>
+                        <button onclick="switchView('materials')" id="tabMaterials" class="view-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">
+                            <i data-lucide="package-search" class="w-4 h-4"></i> Tổng Hợp Vật Tư & Mã
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <select id="filterAssignee" onchange="renderCurrentView()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 outline-none focus:border-indigo-500">
+                            <option value="ALL">Tất cả phụ trách</option>
+                        </select>
+                        <select id="filterDeadline" onchange="renderCurrentView()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 outline-none focus:border-indigo-500">
+                            <option value="ALL">Mọi thời hạn</option>
+                            <option value="OVERDUE">Đã trễ hạn</option>
+                            <option value="SOON">Sắp đến hạn (≤ 3 ngày)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: KANBAN BOARD (6 STAGES) -->
+            <div id="kanbanView" class="flex-1 overflow-x-auto overflow-y-hidden p-4 sm:p-5 flex gap-4 items-start">
+                <!-- 6 Stage Columns injected by JS -->
+            </div>
+
+            <!-- VIEW 2: GROUPED LIST / TABLE VIEW -->
+            <div id="listView" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                <!-- Grouped tables by Sub-project injected by JS -->
+            </div>
+
+            <!-- VIEW 3: MATERIAL TRACKER VIEW -->
+            <div id="materialsView" class="hidden flex-1 overflow-y-auto p-4 sm:p-6">
+                <!-- Material aggregation table injected by JS -->
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: CREATE / EDIT ORDER (THẺ ĐƠN HÀNG CHI TIẾT) -->
+    <div id="orderModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h2 id="orderModalTitle" class="text-base sm:text-lg font-bold text-slate-800">Chi Tiết Đơn Hàng Sản Xuất</h2>
+                        <p class="text-xs text-slate-500">Cập nhật thông số ván, phụ kiện, vật tư & tiến độ thi công</p>
+                    </div>
+                </div>
+                <button onclick="closeOrderModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <form id="orderForm" onsubmit="saveOrder(event)" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+                <input type="hidden" id="orderId">
+
+                <!-- Row 1: Hierarchy & Order Code -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Dự án *</label>
+                        <select id="orderProjectId" onchange="populateModalSubProjects()" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-indigo-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Công trình con / Căn *</label>
+                        <select id="orderSubProjectId" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-indigo-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mã đơn hàng *</label>
+                        <input type="text" id="orderCode" required placeholder="VD: TM-1PN-01" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-indigo-500 outline-none font-mono">
+                    </div>
+                </div>
+
+                <!-- Row 2: Order Name & Stage -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên hạng mục / Đơn hàng sản xuất *</label>
+                        <input type="text" id="orderTitle" required placeholder="VD: Hệ tủ bếp chữ L & Đảo bếp mặt đá" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Giai đoạn quy trình *</label>
+                        <select id="orderStage" required class="w-full px-3 py-2 text-sm bg-indigo-50/60 border border-indigo-200 text-indigo-900 font-medium rounded-lg focus:border-indigo-500 outline-none"></select>
+                    </div>
+                </div>
+
+                <!-- Row 3: Assignee, Deadline, Progress -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Người phụ trách</label>
+                        <input type="text" id="orderAssignee" placeholder="VD: Anh Tuấn (Xưởng Mộc)" class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hạn chót (Deadline)</label>
+                        <input type="date" id="orderDeadline" class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-semibold text-slate-700">Tiến độ hoàn thành</label>
+                            <span id="orderProgressDisplay" class="text-xs font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full">0%</span>
+                        </div>
+                        <input type="range" id="orderProgress" min="0" max="100" step="5" value="0" oninput="document.getElementById('orderProgressDisplay').textContent = this.value + '%'" class="w-full mt-2">
+                    </div>
+                </div>
+
+                <!-- Row 4: Interior Specific Materials (Mã ván & Phụ kiện) -->
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <i data-lucide="layers-3" class="w-4 h-4 text-indigo-600"></i> Thông Số Vật Tư Ngành Nội Thất
+                        </h3>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nguyên liệu chính (Mã ván gỗ / Cốt ván)</label>
+                        <input type="text" id="orderBoardCode" placeholder="VD: An Cường MS 388 EV + MDF Chống ẩm 17mm Thái Lan" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Phụ kiện & Vật tư đi kèm (Sắt, Nệm/Da, Kính, Gạch, Giấy dán, Sơn...)</label>
+                        
+                        <!-- Tag List -->
+                        <div id="modalMaterialsList" class="flex flex-wrap gap-2 mb-2.5 min-h-[28px]"></div>
+
+                        <!-- Add Material Tag Control -->
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="newMaterialType" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 border border-slate-300 rounded-lg outline-none">
+                                <option value="Sắt">Khung Sắt / Kim loại</option>
+                                <option value="Da/Nệm">Da / Vải / Nệm Sofa</option>
+                                <option value="Sơn">Màu Sơn (Inchem/2K)</option>
+                                <option value="Giấy dán">Giấy dán tường</option>
+                                <option value="Kính">Kính / Gương</option>
+                                <option value="Gạch/Đá">Gạch / Đá ốp</option>
+                                <option value="Phụ kiện">Phụ kiện Hafele/Blum</option>
+                            </select>
+                            <input type="text" id="newMaterialValue" placeholder="Nhập mã hoặc quy cách (VD: Da Microfiber D-104)..." 
+                                onkeypress="if(event.key==='Enter'){event.preventDefault(); addMaterialTag();}"
+                                class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                            <button type="button" onclick="addMaterialTag()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-lg shrink-0">
+                                + Thêm vật tư
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 5: Checklist -->
+                <div class="border border-slate-200 rounded-xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i> Checklist Công Việc Con
+                        </h3>
+                        <span class="text-[11px] text-slate-400">Tích chọn để tự động cập nhật % tiến độ</span>
+                    </div>
+                    <div id="modalChecklist" class="space-y-1.5"></div>
+                    <div class="flex gap-2 pt-1">
+                        <input type="text" id="newChecklistText" placeholder="Thêm đầu việc cần kiểm tra (VD: Chốt mẫu sơn với chủ nhà)..."
+                            onkeypress="if(event.key==='Enter'){event.preventDefault(); addChecklistItem();}"
+                            class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:border-indigo-500 outline-none">
+                        <button type="button" onclick="addChecklistItem()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">
+                            + Thêm việc
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 6: Notes -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú kỹ thuật xưởng & công trình</label>
+                    <textarea id="orderNotes" rows="2" placeholder="Lưu ý kích thước thực tế, đường điện nước, hoặc yêu cầu vận chuyển thang máy..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-indigo-500 outline-none"></textarea>
+                </div>
+
+                <!-- Row 7: Design / Storage Folder Link -->
+                <div class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3.5">
+                    <label class="block text-xs font-semibold text-sky-900 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-sky-600"></i>
+                        Link thư mục lưu trữ (Thiết kế, Render, Báo giá...)
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="url" id="orderFolderLink" placeholder="Dán link Google Drive, OneDrive, Dropbox..." class="flex-1 px-3 py-2 text-sm bg-white border border-sky-200 rounded-lg focus:border-sky-500 outline-none">
+                        <button type="button" onclick="openCurrentOrderLink()" title="Mở thư mục trong tab mới" class="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg shrink-0 flex items-center gap-1 transition-colors">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Mở
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-sky-700/80 mt-1">Dùng để cập nhật phiên bản thiết kế mới nhất cho xưởng và team xem nhanh tại công trình.</p>
+                </div>
+
+                <!-- Row 8: Audit Log / Lịch sử thay đổi -->
+                <div id="orderAuditSection" class="hidden border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i> Lịch Sử Thay Đổi & Truy Vết
+                        </h3>
+                        <span id="orderAuditMeta" class="text-[11px] text-slate-500"></span>
+                    </div>
+                    <div id="orderAuditList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+            </form>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                <button type="button" id="deleteOrderBtn" onclick="deleteCurrentOrder()" class="hidden px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i> Xóa đơn
+                </button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeOrderModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/70 rounded-lg transition-colors">Hủy</button>
+                    <button type="submit" form="orderForm" class="px-5 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors">Lưu Đơn Hàng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: CONFIRM DELETE (PROJECT / SUB-PROJECT) -->
+    <div id="confirmDeleteModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirmDeleteTitle" class="text-base font-bold text-slate-800 mb-1.5">Xác nhận xóa</h3>
+            <p id="confirmDeleteMessage" class="text-xs text-slate-600 mb-5 leading-relaxed"></p>
+            <div class="flex justify-center gap-2.5">
+                <button onclick="closeModal('confirmDeleteModal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Hủy bỏ</button>
+                <button id="confirmDeleteActionBtn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">Xóa vĩnh viễn</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CẤU HÌNH QUY TRÌNH 6 BƯỚC & MÀU SẮC PHÂN LOẠI VẬT TƯ
+        // =========================================================================
+        const STAGES = [
+            { id: 'design', name: '1. Thiết kế', short: 'Thiết kế', desc: '3D & Khai triển 2D', color: 'border-sky-500', badge: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
+            { id: 'quote', name: '2. Báo giá', short: 'Báo giá', desc: 'Bóc tách & Chốt HĐ', color: 'border-violet-500', badge: 'bg-violet-100 text-violet-700', dot: 'bg-violet-500' },
+            { id: 'main_material', name: '3. Nhập vật tư', short: 'Nhập vật tư', desc: 'Ván gỗ, Sắt, Nệm, Kính, Sơn...', color: 'border-amber-500', badge: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+            { id: 'accessories', name: '4. Gia đoạn sản xuất', short: 'Sản xuất', desc: 'CNC, Dán cạnh, Gia công xưởng', color: 'border-orange-500', badge: 'bg-orange-100 text-orange-800', dot: 'bg-orange-500' },
+            { id: 'installation', name: '5. Lắp đặt', short: 'Lắp đặt', desc: 'Thi công tại công trình', color: 'border-indigo-500', badge: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
+            { id: 'handover', name: '6. Hoàn thiện bàn giao', short: 'Bàn giao', desc: 'Nghiệm thu & Quyết toán', color: 'border-emerald-500', badge: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' }
+        ];
+
+        const MATERIAL_COLORS = {
+            'Sắt': 'bg-slate-100 text-slate-800 border-slate-300',
+            'Da/Nệm': 'bg-rose-50 text-rose-700 border-rose-200',
+            'Sơn': 'bg-purple-50 text-purple-700 border-purple-200',
+            'Giấy dán': 'bg-teal-50 text-teal-700 border-teal-200',
+            'Kính': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+            'Gạch/Đá': 'bg-stone-100 text-stone-700 border-stone-300',
+            'Phụ kiện': 'bg-blue-50 text-blue-700 border-blue-200'
+        };
+
+        // Hàm tạo ngày động tương đối so với hôm nay để dữ liệu mẫu luôn thực tế
+        function getRelativeDate(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        const DEFAULT_DATA = {
+            projects: [
+                { id: 'proj_tiamora', name: 'Dự án Tiamora', location: 'Khu phức hợp Tiamora' },
+                { id: 'proj_hiepthanh', name: 'Biệt thự KDC Hiệp Thành 3', location: 'Thủ Dầu Một, Bình Dương' }
+            ],
+            subProjects: [
+                { id: 'sub_1pn', projectId: 'proj_tiamora', name: 'Căn Living 1PN' },
+                { id: 'sub_2pn', projectId: 'proj_tiamora', name: 'Căn Living 2PN' },
+                { id: 'sub_penthouse', projectId: 'proj_tiamora', name: 'Căn Penthouse Tiamora' },
+                { id: 'sub_bt_tret', projectId: 'proj_hiepthanh', name: 'Tầng Trệt - Phòng Khách & Bếp' },
+                { id: 'sub_bt_lau1', projectId: 'proj_hiepthanh', name: 'Lầu 1 - Phòng Ngủ Master' }
+            ],
+            orders: [
+                {
+                    id: 'ord_1',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_1pn',
+                    code: 'TM-1PN-01',
+                    title: 'Hệ tủ bếp chữ I & Tủ giày thông minh',
+                    stage: 'main_material',
+                    boardCode: 'An Cường MS 388 EV (Vân sồi) + MDF Chống ẩm 17mm',
+                    materials: [
+                        { type: 'Gạch/Đá', value: 'Đá Vicostone trắng vân mây BQ8270' },
+                        { type: 'Kính', value: 'Kính ốp bếp cường lực trà 8mm' },
+                        { type: 'Phụ kiện', value: 'Bản lề giảm chấn Blum + Ray âm Hafele' }
+                    ],
+                    progress: 45,
+                    assignee: 'Anh Tuấn (Xưởng Mộc)',
+                    deadline: getRelativeDate(4),
+                    notes: 'Kiểm tra kỹ kích thước hộc máy rửa chén Bosch 600mm trước khi chạy CNC.',
+                    checklist: [
+                        { text: 'Chốt bản vẽ triển khai 2D với CĐT', done: true },
+                        { text: 'Đặt ván An Cường MS 388 EV về xưởng', done: true },
+                        { text: 'Cắt CNC & dán cạnh nẹp chống nước', done: false },
+                        { text: 'Đặt gia công đá mặt bếp', done: false }
+                    ]
+                },
+                {
+                    id: 'ord_2',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_1pn',
+                    code: 'TM-1PN-02',
+                    title: 'Sofa băng phòng khách & Bàn trà khung sắt',
+                    stage: 'accessories',
+                    boardCode: 'Khung gỗ dầu tự nhiên xử lý chống mối mọt',
+                    materials: [
+                        { type: 'Da/Nệm', value: 'Da Microfiber mã D-104 (Nâu bò) + Nệm D40' },
+                        { type: 'Sắt', value: 'Sắt hộp 20x20 sơn tĩnh điện đen nhám' },
+                        { type: 'Kính', value: 'Mặt bàn kính sọc cường lực 10mm' }
+                    ],
+                    progress: 65,
+                    assignee: 'Chị Lan (Thu mua & Sofa)',
+                    deadline: getRelativeDate(2),
+                    notes: 'Giao khung sắt cho tổ bọc nệm muộn nhất thứ 5 tuần này.',
+                    checklist: [
+                        { text: 'Hàn khung sắt bàn trà & chân sofa', done: true },
+                        { text: 'Nhập da Microfiber mã D-104', done: true },
+                        { text: 'May vỏ bọc & hoàn thiện nệm ngồi', done: false }
+                    ]
+                },
+                {
+                    id: 'ord_3',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_1pn',
+                    code: 'TM-1PN-03',
+                    title: 'Vách ốp đầu giường & Tủ quần áo cánh kính',
+                    stage: 'installation',
+                    boardCode: 'MDF Phủ Melamine An Cường MS 431 SH + Cánh kính khung nhôm',
+                    materials: [
+                        { type: 'Giấy dán', value: 'Giấy dán tường Hàn Quốc mã 8812-2' },
+                        { type: 'Kính', value: 'Cánh kính cường lực màu xám khói 5mm' },
+                        { type: 'Sơn', value: 'Sơn Inchem trắng mờ chỉ phào' }
+                    ],
+                    progress: 85,
+                    assignee: 'Đội lắp đặt Minh Hoàng',
+                    deadline: getRelativeDate(-1), // Trễ 1 ngày để test cảnh báo
+                    notes: 'Chờ thợ điện đấu nguồn LED thanh nhôm trong tủ áo.',
+                    checklist: [
+                        { text: 'Dán giấy tường vách đầu giường mã 8812-2', done: true },
+                        { text: 'Lắp thùng tủ áo & hệ cánh kính', done: true },
+                        { text: 'Đấu nối LED cảm biến đóng mở', done: false }
+                    ]
+                },
+                {
+                    id: 'ord_4',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_2pn',
+                    code: 'TM-2PN-01',
+                    title: 'Trọn bộ nội thất Phòng Khách & Bàn ăn 6 ghế',
+                    stage: 'quote',
+                    boardCode: 'MDF Chống ẩm Thái Lan phủ Laminate LK 4412',
+                    materials: [
+                        { type: 'Sơn', value: 'Sơn 2K màu kem ấm mã S-09' },
+                        { type: 'Da/Nệm', value: 'Vải bố chống thấm mã V-22 cho ghế ăn' },
+                        { type: 'Gạch/Đá', value: 'Gạch thẻ ốp vách TV 75x300mm' }
+                    ],
+                    progress: 25,
+                    assignee: 'KTS. Minh Anh',
+                    deadline: getRelativeDate(5),
+                    notes: 'Khách đang cân nhắc đổi mặt bàn ăn sang đá nung kết.',
+                    checklist: [
+                        { text: 'Hoàn thiện phối cảnh 3D góc phòng khách', done: true },
+                        { text: 'Bóc tách khối lượng & gửi bảng báo giá', done: false }
+                    ]
+                },
+                {
+                    id: 'ord_5',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_2pn',
+                    code: 'TM-2PN-02',
+                    title: 'Hệ tủ áo & Bàn trang điểm Phòng Master 2PN',
+                    stage: 'design',
+                    boardCode: 'Dự kiến: An Cường MS 610 EV',
+                    materials: [
+                        { type: 'Giấy dán', value: 'Giấy dán tường Nhật Bản mã JP-405' },
+                        { type: 'Kính', value: 'Gương soi toàn thân đèn LED cảm ứng' }
+                    ],
+                    progress: 15,
+                    assignee: 'KTS. Minh Anh',
+                    deadline: getRelativeDate(7),
+                    notes: 'Đo đạc hiện trạng thực tế sau khi tô tường xong.',
+                    checklist: [
+                        { text: 'Khảo sát đo đạc mặt bằng thực tế', done: true },
+                        { text: 'Lên layout bố trí mặt bằng 2D', done: false }
+                    ]
+                },
+                {
+                    id: 'ord_6',
+                    projectId: 'proj_tiamora',
+                    subProjectId: 'sub_penthouse',
+                    code: 'TM-PH-01',
+                    title: 'Quầy Bar rượu khung sắt nghệ thuật & Tủ trưng bày',
+                    stage: 'handover',
+                    boardCode: 'Gỗ Óc Chó tự nhiên kết hợp MDF Veneer Walnut',
+                    materials: [
+                        { type: 'Sắt', value: 'Khung sắt đặc uốn mỹ thuật sơn nhũ đồng' },
+                        { type: 'Kính', value: 'Kính thủy trà mài vát cạnh 8mm' },
+                        { type: 'Sơn', value: 'Sơn PU mờ 50% giữ vân gỗ tự nhiên' }
+                    ],
+                    progress: 100,
+                    assignee: 'Anh Tuấn (Xưởng Mộc)',
+                    deadline: getRelativeDate(-3),
+                    notes: 'Đã nghiệm thu ký biên bản bàn giao đợt 1.',
+                    checklist: [
+                        { text: 'Gia công khung sắt nhũ đồng tại xưởng cơ khí', done: true },
+                        { text: 'Hoàn thiện sơn PU & lắp kính thủy trà', done: true },
+                        { text: 'Vệ sinh công nghiệp & ký nghiệm thu', done: true }
+                    ]
+                },
+                {
+                    id: 'ord_7',
+                    projectId: 'proj_hiepthanh',
+                    subProjectId: 'sub_bt_tret',
+                    code: 'HT3-T1-01',
+                    title: 'Vách thông tầng Lam gỗ & Đá Marble tự nhiên',
+                    stage: 'main_material',
+                    boardCode: 'WPC Lam sóng & Cốt MDF chống ẩm phủ Veneer Sồi',
+                    materials: [
+                        { type: 'Gạch/Đá', value: 'Đá Marble Volakas nhập khẩu nguyên tấm' },
+                        { type: 'Sắt', value: 'Hệ khung xương sắt hộp mạ kẽm gia cố' }
+                    ],
+                    progress: 50,
+                    assignee: 'Đội lắp đặt Minh Hoàng',
+                    deadline: getRelativeDate(6),
+                    notes: 'Cần xe cẩu nhỏ vận chuyển tấm đá khổ lớn 2m8.',
+                    checklist: [
+                        { text: 'Dựng khung xương sắt chịu lực thông tầng', done: true },
+                        { text: 'Cắt CNC lam gỗ tại xưởng', done: false }
+                    ]
+                }
+            ]
+        };
+
+        // =========================================================================
+        // 2. STATE MANAGEMENT & LOCAL STORAGE
+        // =========================================================================
+        const USERS_KEY = 'workplus_interior_users_v1';
+        const SESSION_KEY = 'workplus_interior_session_v1';
+
+        function loadUsers() {
+            try {
+                const raw = localStorage.getItem(USERS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [{ id: 'u_admin', username: 'admin', password: '123456', fullName: 'Quản trị viên', role: 'Quản lý' }];
+        }
+
+        function saveUsers() {
+            try {
+                localStorage.setItem(USERS_KEY, JSON.stringify(appUsers));
+            } catch (e) {}
+        }
+
+        function loadSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        let appUsers = loadUsers();
+        let currentUser = loadSession();
+        let appData = loadData();
+        let state = {
+            selectedProjectId: appData.projects[0]?.id || '',
+            selectedSubProjectId: 'ALL',
+            currentView: 'kanban', // 'kanban' | 'list' | 'materials'
+            searchQuery: '',
+            filterAssignee: 'ALL',
+            filterDeadline: 'ALL',
+            modalMaterials: [],
+            modalChecklist: []
+        };
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem('workplus_interior_erp_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.projects && parsed.orders) return parsed;
+                }
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu LocalStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('workplus_interior_erp_v1', JSON.stringify(appData));
+            } catch (e) {
+                showToast('Không thể lưu vào bộ nhớ trình duyệt!', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 3. KHỞI TẠO & RENDER GIAO DIỆN CHÍNH
+        // =========================================================================
+        window.onload = function() {
+            lucide.createIcons();
+            setupEventListeners();
+            checkAuthUI();
+            renderSidebar();
+            updateAssigneeFilterOptions();
+            renderCurrentView();
+        };
+
+        // --- AUTH & AUDIT LOG HELPERS ---
+        function checkAuthUI() {
+            const overlay = document.getElementById('authOverlay');
+            const badge = document.getElementById('userHeaderBadge');
+            if (!currentUser) {
+                overlay.classList.remove('hidden');
+                badge.classList.add('hidden');
+            } else {
+                overlay.classList.add('hidden');
+                badge.classList.remove('hidden');
+                const name = currentUser.fullName || currentUser.username;
+                const initials = name.split(' ').filter(Boolean).slice(-2).map(w => w[0].toUpperCase()).join('') || 'U';
+                document.getElementById('userAvatarInitials').textContent = initials;
+                document.getElementById('headerUserName').textContent = name;
+                document.getElementById('headerUserRole').textContent = currentUser.role || 'Thành viên';
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            document.getElementById('authError').classList.add('hidden');
+            document.getElementById('regError').classList.add('hidden');
+
+            document.getElementById('authTabLogin').className = isLogin
+                ? 'flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white'
+                : 'flex-1 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-700';
+            document.getElementById('authTabRegister').className = !isLogin
+                ? 'flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white'
+                : 'flex-1 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-700';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const user = appUsers.find(u => u.username.toLowerCase() === username && u.password === password);
+            const errEl = document.getElementById('authError');
+            if (!user) {
+                errEl.textContent = 'Sai tên đăng nhập hoặc mật khẩu!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            currentUser = { id: user.id, username: user.username, fullName: user.fullName, role: user.role };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            errEl.classList.add('hidden');
+            checkAuthUI();
+            showToast(`Xin chào, ${currentUser.fullName}!`);
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const fullName = document.getElementById('regFullName').value.trim();
+            const username = document.getElementById('regUsername').value.trim().toLowerCase();
+            const role = document.getElementById('regRole').value;
+            const password = document.getElementById('regPassword').value;
+            const errEl = document.getElementById('regError');
+
+            if (appUsers.some(u => u.username.toLowerCase() === username)) {
+                errEl.textContent = 'Tên đăng nhập này đã tồn tại!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const newUser = { id: 'u_' + Date.now(), username, password, fullName, role };
+            appUsers.push(newUser);
+            saveUsers();
+            currentUser = { id: newUser.id, username: newUser.username, fullName: newUser.fullName, role: newUser.role };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            errEl.classList.add('hidden');
+            checkAuthUI();
+            showToast(`Đã tạo tài khoản "${fullName}"`);
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            document.getElementById('loginPassword').value = '';
+            switchAuthTab('login');
+            checkAuthUI();
+        }
+
+        function addAuditLog(order, action) {
+            if (!order.auditLog) order.auditLog = [];
+            const actor = currentUser ? `${currentUser.fullName} (${currentUser.role})` : 'Khách';
+            const now = new Date();
+            const timeStr = now.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+            order.auditLog.unshift({ user: actor, action, time: timeStr });
+            order.updatedBy = actor;
+            order.updatedAt = timeStr;
+        }
+
+        function renderOrderAudit(order) {
+            const section = document.getElementById('orderAuditSection');
+            const list = document.getElementById('orderAuditList');
+            const meta = document.getElementById('orderAuditMeta');
+            if (!order) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+            meta.textContent = order.createdBy ? `Tạo bởi: ${order.createdBy}` : '';
+            const logs = order.auditLog || [];
+            if (logs.length === 0) {
+                list.innerHTML = `<div class="text-xs text-slate-400 italic">Chưa có lịch sử chỉnh sửa nào được ghi nhận.</div>`;
+                return;
+            }
+            list.innerHTML = logs.map(l => `
+                <div class="bg-white border border-slate-200/80 rounded-lg px-3 py-2 text-xs flex items-start justify-between gap-2">
+                    <div>
+                        <span class="font-semibold text-indigo-700">${escapeHtml(l.user)}</span>
+                        <span class="text-slate-700"> — ${escapeHtml(l.action)}</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400 whitespace-nowrap shrink-0">${escapeHtml(l.time)}</span>
+                </div>
+            `).join('');
+        }
+
+        function setupEventListeners() {
+            // Search inputs (Desktop & Mobile)
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById('mobileSearchInput').value = e.target.value;
+                renderCurrentView();
+            });
+            document.getElementById('mobileSearchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById('searchInput').value = e.target.value;
+                renderCurrentView();
+            });
+
+            // Mobile Sidebar Toggle
+            document.getElementById('mobileMenuBtn').addEventListener('click', toggleSidebar);
+
+            // Close Data Dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                const wrapper = document.getElementById('dataMenuWrapper');
+                const dropdown = document.getElementById('dataMenuDropdown');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function toggleDataMenu() {
+            document.getElementById('dataMenuDropdown').classList.toggle('hidden');
+        }
+
+        // =========================================================================
+        // 4. SIDEBAR & FILTER LOGIC
+        // =========================================================================
+        function renderSidebar() {
+            const projectListEl = document.getElementById('projectList');
+            if (appData.projects.length === 0) {
+                projectListEl.innerHTML = `<div class="text-xs text-slate-400 italic px-2 py-2">Chưa có dự án nào.</div>`;
+            } else {
+                projectListEl.innerHTML = appData.projects.map(p => {
+                    const isActive = p.id === state.selectedProjectId;
+                    const count = appData.orders.filter(o => o.projectId === p.id).length;
+                    return `
+                        <div class="group flex items-center justify-between gap-1 px-2.5 py-2 rounded-xl text-sm transition-all ${isActive ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-700 hover:bg-slate-100 font-medium'}">
+                            <button onclick="selectProject('${p.id}')" class="flex-1 flex items-center gap-2 truncate text-left min-w-0">
+                                <i data-lucide="building-2" class="w-4 h-4 shrink-0 ${isActive ? 'text-indigo-200' : 'text-slate-400'}"></i>
+                                <span class="truncate">${escapeHtml(p.name)}</span>
+                            </button>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <span class="text-[11px] px-1.5 py-0.5 rounded-full mr-0.5 ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-200/70 text-slate-600'}">${count}</span>
+                                <button onclick="event.stopPropagation(); openProjectModal('${p.id}')" title="Sửa dự án"
+                                    class="p-1 rounded-md transition-colors opacity-70 sm:opacity-50 group-hover:opacity-100 ${isActive ? 'hover:bg-indigo-500 text-white' : 'hover:bg-slate-200 text-slate-500 hover:text-indigo-600'}">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="event.stopPropagation(); confirmDeleteProject('${p.id}')" title="Xóa dự án"
+                                    class="p-1 rounded-md transition-colors opacity-70 sm:opacity-50 group-hover:opacity-100 ${isActive ? 'hover:bg-rose-500 text-white' : 'hover:bg-rose-100 text-slate-500 hover:text-rose-600'}">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render Sub-projects for selected Project
+            const subProjects = appData.subProjects.filter(sp => sp.projectId === state.selectedProjectId);
+            const allProjectOrdersCount = appData.orders.filter(o => o.projectId === state.selectedProjectId).length;
+            
+            let subHtml = '';
+            if (state.selectedProjectId) {
+                subHtml += `
+                    <button onclick="selectSubProject('ALL')" 
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-xs sm:text-sm transition-colors ${state.selectedSubProjectId === 'ALL' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Tất cả công trình con
+                        </span>
+                        <span class="text-xs font-semibold">${allProjectOrdersCount}</span>
+                    </button>
+                `;
+
+                subHtml += subProjects.map(sp => {
+                    const isActive = sp.id === state.selectedSubProjectId;
+                    const count = appData.orders.filter(o => o.subProjectId === sp.id).length;
+                    return `
+                        <div class="group flex items-center justify-between gap-1 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition-colors ${isActive ? 'bg-indigo-50 text-indigo-700 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:bg-slate-100'}">
+                            <button onclick="selectSubProject('${sp.id}')" class="flex-1 flex items-center gap-2 truncate text-left min-w-0">
+                                <i data-lucide="home" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i>
+                                <span class="truncate">${escapeHtml(sp.name)}</span>
+                            </button>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <span class="text-[11px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 mr-0.5">${count}</span>
+                                <button onclick="event.stopPropagation(); openSubProjectModal('${sp.id}')" title="Sửa công trình con / căn"
+                                    class="p-1 rounded-md opacity-70 sm:opacity-50 group-hover:opacity-100 hover:bg-slate-200 text-slate-500 hover:text-indigo-600 transition-colors">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="event.stopPropagation(); confirmDeleteSubProject('${sp.id}')" title="Xóa công trình con / căn"
+                                    class="p-1 rounded-md opacity-70 sm:opacity-50 group-hover:opacity-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                subHtml = `<div class="text-xs text-slate-400 italic px-2 py-2">Hãy tạo hoặc chọn một dự án trước.</div>`;
+            }
+
+            document.getElementById('subProjectList').innerHTML = subHtml;
+            document.getElementById('totalStorageCount').textContent = `${appData.orders.length} đơn toàn hệ thống`;
+            
+            // Update Breadcrumb & Header Title
+            const currentProj = appData.projects.find(p => p.id === state.selectedProjectId);
+            const currentSub = appData.subProjects.find(sp => sp.id === state.selectedSubProjectId);
+            
+            document.getElementById('breadcrumbProject').textContent = currentProj ? currentProj.name : 'Chưa có dự án';
+            document.getElementById('breadcrumbSubProject').textContent = currentSub ? currentSub.name : (currentProj ? 'Tất cả công trình con' : '—');
+            document.getElementById('workspaceTitle').textContent = currentProj ? currentProj.name : 'Chưa có dự án nào';
+            document.getElementById('workspaceBadge').textContent = currentSub ? currentSub.name : (currentProj ? 'Tất cả hạng mục' : 'Trống');
+
+            lucide.createIcons();
+        }
+
+        function selectProject(projectId) {
+            state.selectedProjectId = projectId;
+            state.selectedSubProjectId = 'ALL';
+            updateAssigneeFilterOptions();
+            renderSidebar();
+            renderCurrentView();
+        }
+
+        function selectSubProject(subProjectId) {
+            state.selectedSubProjectId = subProjectId;
+            renderSidebar();
+            renderCurrentView();
+            if (window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        }
+
+        function updateAssigneeFilterOptions() {
+            const select = document.getElementById('filterAssignee');
+            const projectOrders = appData.orders.filter(o => o.projectId === state.selectedProjectId);
+            const assignees = [...new Set(projectOrders.map(o => o.assignee).filter(Boolean))];
+            select.innerHTML = `<option value="ALL">Tất cả phụ trách (${assignees.length})</option>` + 
+                assignees.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+            state.filterAssignee = 'ALL';
+        }
+
+        function getFilteredOrders() {
+            state.filterAssignee = document.getElementById('filterAssignee').value;
+            state.filterDeadline = document.getElementById('filterDeadline').value;
+
+            return appData.orders.filter(o => {
+                if (o.projectId !== state.selectedProjectId) return false;
+                if (state.selectedSubProjectId !== 'ALL' && o.subProjectId !== state.selectedSubProjectId) return false;
+                if (state.filterAssignee !== 'ALL' && o.assignee !== state.filterAssignee) return false;
+
+                const status = getDeadlineStatus(o.deadline, o.stage === 'handover');
+                if (state.filterDeadline === 'OVERDUE' && status.type !== 'overdue') return false;
+                if (state.filterDeadline === 'SOON' && status.type !== 'soon' && status.type !== 'overdue') return false;
+
+                if (state.searchQuery) {
+                    const q = state.searchQuery;
+                    const matText = (o.materials || []).map(m => `${m.type} ${m.value}`).join(' ').toLowerCase();
+                    const hay = `${o.code} ${o.title} ${o.boardCode} ${o.assignee} ${matText}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        // =========================================================================
+        // 5. KPI DASHBOARD & VIEW SWITCHER
+        // =========================================================================
+        function updateKPIs(orders) {
+            const total = orders.length;
+            const avgProgress = total ? Math.round(orders.reduce((sum, o) => sum + Number(o.progress || 0), 0) / total) : 0;
+            const inProd = orders.filter(o => o.stage === 'main_material' || o.stage === 'accessories').length;
+            const urgent = orders.filter(o => {
+                const st = getDeadlineStatus(o.deadline, o.stage === 'handover');
+                return st.type === 'overdue' || st.type === 'soon';
+            }).length;
+
+            document.getElementById('kpiTotal').textContent = total;
+            document.getElementById('kpiAvgProgress').textContent = `${avgProgress}%`;
+            document.getElementById('kpiInProduction').textContent = inProd;
+            document.getElementById('kpiUrgent').textContent = urgent;
+        }
+
+        function switchView(viewName) {
+            state.currentView = viewName;
+            document.getElementById('kanbanView').classList.toggle('hidden', viewName !== 'kanban');
+            document.getElementById('listView').classList.toggle('hidden', viewName !== 'list');
+            document.getElementById('materialsView').classList.toggle('hidden', viewName !== 'materials');
+
+            // Update tab styles
+            ['kanban', 'list', 'materials'].forEach(v => {
+                const btn = document.getElementById('tab' + v.charAt(0).toUpperCase() + v.slice(1));
+                if (v === viewName) {
+                    btn.className = 'view-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all';
+                } else {
+                    btn.className = 'view-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all';
+                }
+            });
+
+            renderCurrentView();
+        }
+
+        function renderCurrentView() {
+            if (!state.selectedProjectId || appData.projects.length === 0) {
+                updateKPIs([]);
+                const emptyHtml = `
+                    <div class="w-full flex flex-col items-center justify-center py-16 px-4 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-4">
+                            <i data-lucide="folder-plus" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">Chưa có dự án nào</h3>
+                        <p class="text-sm text-slate-500 max-w-sm mb-5">Tạo dự án mới để bắt đầu quản lý công trình con, mã ván, phụ kiện và tiến độ sản xuất nội thất.</p>
+                        <button onclick="openProjectModal()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tạo Dự Án Mới
+                        </button>
+                    </div>
+                `;
+                document.getElementById('kanbanView').innerHTML = emptyHtml;
+                document.getElementById('listView').innerHTML = emptyHtml;
+                document.getElementById('materialsView').innerHTML = emptyHtml;
+                lucide.createIcons();
+                return;
+            }
+
+            const filtered = getFilteredOrders();
+            updateKPIs(filtered);
+
+            if (state.currentView === 'kanban') renderKanban(filtered);
+            else if (state.currentView === 'list') renderGroupedList(filtered);
+            else if (state.currentView === 'materials') renderMaterialTracker(filtered);
+            
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. VIEW 1: BẢNG KANBAN 6 GIAI ĐOẠN (DRAG & DROP)
+        // =========================================================================
+        function renderKanban(orders) {
+            const board = document.getElementById('kanbanView');
+            board.innerHTML = STAGES.map((stage, stageIdx) => {
+                const stageOrders = orders.filter(o => o.stage === stage.id);
+                return `
+                    <div class="kanban-column bg-slate-100/90 border border-slate-200/90 rounded-2xl flex flex-col max-h-full shrink-0"
+                         ondragover="handleDragOver(event)" 
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event, '${stage.id}')">
+                        
+                        <!-- Column Header -->
+                        <div class="p-3.5 border-b border-slate-200/80 bg-white/80 rounded-t-2xl border-t-4 ${stage.color} flex items-center justify-between">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-sm text-slate-800">${stage.name}</h3>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full ${stage.badge}">${stageOrders.length}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${stage.desc}</p>
+                            </div>
+                            <button onclick="openOrderModal(null, '${stage.id}')" title="Thêm đơn vào bước này" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Cards Container -->
+                        <div class="p-2.5 space-y-2.5 overflow-y-auto flex-1 min-h-[150px]">
+                            ${stageOrders.length === 0 ? `
+                                <div class="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">
+                                    Kéo thả thẻ đơn hàng vào đây
+                                </div>
+                            ` : stageOrders.map(order => renderOrderCard(order, stageIdx)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderOrderCard(order, stageIdx) {
+            const subProj = appData.subProjects.find(sp => sp.id === order.subProjectId);
+            const deadlineInfo = getDeadlineStatus(order.deadline, order.stage === 'handover');
+            const nextStage = STAGES[stageIdx + 1];
+            const doneTasks = (order.checklist || []).filter(c => c.done).length;
+            const totalTasks = (order.checklist || []).length;
+
+            const materialBadges = (order.materials || []).slice(0, 3).map(m => {
+                const cls = MATERIAL_COLORS[m.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+                return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md border font-medium ${cls}">
+                    <strong class="opacity-80">${escapeHtml(m.type)}:</strong> <span class="truncate max-w-[140px]">${escapeHtml(m.value)}</span>
+                </span>`;
+            }).join('');
+
+            const extraMatCount = (order.materials || []).length > 3 ? `<span class="text-[11px] text-slate-500 font-medium px-1.5 py-0.5 bg-slate-100 rounded">+${order.materials.length - 3}</span>` : '';
+
+            return `
+                <div draggable="true" 
+                     ondragstart="handleDragStart(event, '${order.id}')" 
+                     ondragend="handleDragEnd(event)"
+                     onclick="openOrderModal('${order.id}')"
+                     class="bg-white border border-slate-200/90 hover:border-indigo-400 rounded-xl p-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer group">
+                    
+                    <!-- Top Row: Sub-project badge & Order Code -->
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 truncate max-w-[175px]">
+                            ${subProj ? escapeHtml(subProj.name) : 'Hạng mục chung'}
+                        </span>
+                        <span class="text-[11px] font-mono font-semibold text-slate-400">${escapeHtml(order.code)}</span>
+                    </div>
+
+                    <!-- Title -->
+                    <h4 class="font-bold text-sm text-slate-800 group-hover:text-indigo-600 leading-snug mb-2">
+                        ${escapeHtml(order.title)}
+                    </h4>
+
+                    <!-- Main Board Code -->
+                    ${order.boardCode ? `
+                        <div class="bg-amber-50/70 border border-amber-200/70 rounded-lg px-2.5 py-1.5 mb-2 flex items-start gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
+                            <span class="text-[11px] text-amber-900 font-medium leading-tight line-clamp-2">${escapeHtml(order.boardCode)}</span>
+                        </div>
+                    ` : ''}
+
+                    <!-- Accessories / Materials Tags -->
+                    ${(order.materials && order.materials.length > 0) ? `
+                        <div class="flex flex-wrap gap-1 mb-2.5">
+                            ${materialBadges}
+                            ${extraMatCount}
+                        </div>
+                    ` : ''}
+
+                    <!-- Progress Bar -->
+                    <div class="mb-2.5">
+                        <div class="flex justify-between items-center text-[11px] mb-1">
+                            <span class="text-slate-500 font-medium">Tiến độ</span>
+                            <span class="font-bold ${order.progress == 100 ? 'text-emerald-600' : 'text-slate-700'}">${order.progress}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all ${order.progress == 100 ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${order.progress}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Footer: Assignee, Deadline & Quick Advance Button -->
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <div class="flex items-center gap-2 text-slate-500 truncate">
+                            <span class="flex items-center gap-1 truncate max-w-[110px]" title="${escapeHtml(order.assignee || 'Chưa giao')}">
+                                <i data-lucide="user" class="w-3 h-3 shrink-0"></i> ${escapeHtml(order.assignee || 'Chưa giao')}
+                            </span>
+                            ${totalTasks > 0 ? `<span class="flex items-center gap-0.5 text-slate-400"><i data-lucide="check-square" class="w-3 h-3"></i>${doneTasks}/${totalTasks}</span>` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${order.folderLink ? `
+                                <a href="${escapeHtml(order.folderLink)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                    title="Mở thư mục Thiết kế / Render / Báo giá"
+                                    class="p-1 rounded-md bg-sky-50 hover:bg-sky-600 text-sky-600 hover:text-white border border-sky-200/80 transition-colors">
+                                    <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                                </a>
+                            ` : ''}
+                            ${order.deadline ? `
+                                <span class="px-1.5 py-0.5 rounded font-medium ${deadlineInfo.badge}">
+                                    ${formatShortDate(order.deadline)}
+                                </span>
+                            ` : ''}
+                            ${nextStage ? `
+                                <button onclick="event.stopPropagation(); moveOrderStage('${order.id}', '${nextStage.id}')" 
+                                    title="Chuyển nhanh sang: ${nextStage.name}"
+                                    class="p-1 rounded-md bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white transition-colors">
+                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Drag and Drop Handlers
+        let draggedOrderId = null;
+
+        function handleDragStart(e, orderId) {
+            draggedOrderId = orderId;
+            e.currentTarget.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.currentTarget.classList.remove('dragging');
+            document.querySelectorAll('.kanban-column').forEach(col => col.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetStageId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (draggedOrderId) {
+                moveOrderStage(draggedOrderId, targetStageId);
+                draggedOrderId = null;
+            }
+        }
+
+        function moveOrderStage(orderId, newStageId) {
+            const order = appData.orders.find(o => o.id === orderId);
+            if (!order || order.stage === newStageId) return;
+
+            const oldSt = STAGES.find(s => s.id === order.stage);
+            const st = STAGES.find(s => s.id === newStageId);
+            order.stage = newStageId;
+            // Tự động đề xuất % tiến độ hợp lý nếu chuyển sang Hoàn thiện bàn giao
+            if (newStageId === 'handover' && order.progress < 100) {
+                order.progress = 100;
+            }
+            addAuditLog(order, `Chuyển giai đoạn từ "${oldSt ? oldSt.short : '?'}" → "${st.short}"`);
+            saveData();
+            renderCurrentView();
+            showToast(`Đã chuyển "${order.code}" sang ${st.name}`);
+        }
+
+        // =========================================================================
+        // 7. VIEW 2: DANH SÁCH GOM NHÓM THEO CÔNG TRÌNH CON (BASE WEWORK STYLE)
+        // =========================================================================
+        function renderGroupedList(orders) {
+            const container = document.getElementById('listView');
+            const subProjects = appData.subProjects.filter(sp => {
+                if (sp.projectId !== state.selectedProjectId) return false;
+                if (state.selectedSubProjectId !== 'ALL' && sp.id !== state.selectedSubProjectId) return false;
+                return true;
+            });
+
+            if (subProjects.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400">Chưa có công trình con nào trong dự án này.</div>`;
+                return;
+            }
+
+            container.innerHTML = subProjects.map(sp => {
+                const spOrders = orders.filter(o => o.subProjectId === sp.id);
+                const avgProg = spOrders.length ? Math.round(spOrders.reduce((s, o) => s + Number(o.progress), 0) / spOrders.length) : 0;
+
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                        <!-- Group Header -->
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                                    <i data-lucide="home" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="font-bold text-slate-800 text-base">${escapeHtml(sp.name)}</h3>
+                                        ${sp.description ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/70 text-slate-600">${escapeHtml(sp.description)}</span>` : ''}
+                                    </div>
+                                    <span class="text-xs text-slate-500">${spOrders.length} đơn hàng sản xuất • Tiến độ trung bình: <strong class="text-indigo-600">${avgProg}%</strong></span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openSubProjectModal('${sp.id}')" title="Sửa tên căn / công trình con" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg border border-slate-200 bg-white transition-colors">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="confirmDeleteSubProject('${sp.id}')" title="Xóa căn / công trình con" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200 bg-white transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openOrderModal(null, 'design', '${sp.id}')" class="text-xs font-semibold text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 bg-white transition-colors ml-1">
+                                    + Thêm đơn cho ${escapeHtml(sp.name)}
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Responsive Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-white">
+                                        <th class="py-3 px-4">Mã / Hạng mục</th>
+                                        <th class="py-3 px-4">Giai đoạn</th>
+                                        <th class="py-3 px-4">Mã Ván & Vật Tư Chi Tiết</th>
+                                        <th class="py-3 px-4">Phụ trách & Hạn</th>
+                                        <th class="py-3 px-4 w-36">Tiến độ</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${spOrders.length === 0 ? `
+                                        <tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Chưa có đơn hàng nào khớp bộ lọc.</td></tr>
+                                    ` : spOrders.map(o => {
+                                        const st = STAGES.find(s => s.id === o.stage) || STAGES[0];
+                                        const dl = getDeadlineStatus(o.deadline, o.stage === 'handover');
+                                        return `
+                                            <tr onclick="openOrderModal('${o.id}')" class="hover:bg-indigo-50/40 cursor-pointer transition-colors">
+                                                <td class="py-3 px-4">
+                                                    <div class="text-xs font-mono text-slate-400">${escapeHtml(o.code)}</div>
+                                                    <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+                                                        <span>${escapeHtml(o.title)}</span>
+                                                        ${o.folderLink ? `
+                                                            <a href="${escapeHtml(o.folderLink)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                                                title="Mở thư mục Thiết kế / Render / Báo giá"
+                                                                class="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200">
+                                                                <i data-lucide="folder-open" class="w-3 h-3"></i> File
+                                                            </a>
+                                                        ` : ''}
+                                                    </div>
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <div class="text-xs font-medium text-slate-700">${escapeHtml(o.assignee || '—')}</div>
+                                                    ${o.deadline ? `<span class="inline-block mt-0.5 text-[11px] px-1.5 py-0.2 rounded font-medium ${dl.badge}">${formatShortDate(o.deadline)} (${dl.label})</span>` : ''}
+                                                </td>
+                                                <td class="py-3 px-4">
+                                                    <div class="flex items-center gap-2">
+                                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div class="h-full ${o.progress == 100 ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${o.progress}%"></div>
+                                                        </div>
+                                                        <span class="text-xs font-bold text-slate-700 w-9 text-right">${o.progress}%</span>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 8. VIEW 3: BẢNG TỔNG HỢP VẬT TƯ & MÃ (MATERIAL TRACKER)
+        // =========================================================================
+        function renderMaterialTracker(orders) {
+            const container = document.getElementById('materialsView');
+            if (orders.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400">Chưa có dữ liệu vật tư nào khớp bộ lọc.</div>`;
+                return;
+            }
+
+            const allMaterials = [];
+            orders.forEach(o => {
+                const sub = appData.subProjects.find(sp => sp.id === o.subProjectId);
+                const st = STAGES.find(s => s.id === o.stage) || STAGES[0];
+                if (o.boardCode) {
+                    allMaterials.push({
+                        orderId: o.id,
+                        orderCode: o.code,
+                        orderTitle: o.title,
+                        subName: sub ? sub.name : 'Chung',
+                        stage: st,
+                        type: 'Ván chính',
+                        value: o.boardCode,
+                        assignee: o.assignee
+                    });
+                }
+                (o.materials || []).forEach(m => {
+                    allMaterials.push({
+                        orderId: o.id,
+                        orderCode: o.code,
+                        orderTitle: o.title,
+                        subName: sub ? sub.name : 'Chung',
+                        stage: st,
+                        type: m.type,
+                        value: m.value,
+                        assignee: o.assignee
+                    });
+                });
+            });
+
+            container.innerHTML = `
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Bảng Tổng Hợp Mã Ván, Phụ Kiện & Vật Tư</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Tổng cộng <strong>${allMaterials.length}</strong> dòng vật tư từ ${orders.length} đơn hàng</p>
+                        </div>
+                        <button onclick="exportCSV()" class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel (CSV)
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-white">
+                                    <th class="py-3 px-4">Nhóm Vật Tư</th>
+                                    <th class="py-3 px-4">Mã / Quy Cách Chi Tiết</th>
+                                    <th class="py-3 px-4">Thuộc Đơn Hàng</th>
+                                    <th class="py-3 px-4">Công Trình Con / Căn</th>
+                                    <th class="py-3 px-4">Giai Đoạn</th>
+                                    <th class="py-3 px-4">Phụ Trách</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                ${allMaterials.map(m => {
+                                    const cls = m.type === 'Ván chính'
+                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                        : (MATERIAL_COLORS[m.type] || 'bg-slate-100 text-slate-700 border-slate-200');
+                                    return `
+                                        <tr onclick="openOrderModal('${m.orderId}')" class="hover:bg-indigo-50/40 cursor-pointer transition-colors">
+                                            <td class="py-3 px-4 whitespace-nowrap">
+                                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md border ${cls}">${escapeHtml(m.type)}</span>
+                                            </td>
+                                            <td class="py-3 px-4 font-medium text-slate-800">${escapeHtml(m.value)}</td>
+                                            <td class="py-3 px-4">
+                                                <div class="text-xs font-mono text-slate-400">${escapeHtml(m.orderCode)}</div>
+                                                <div class="text-xs font-semibold text-slate-700">${escapeHtml(m.orderTitle)}</div>
+                                            </td>
+                                            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(m.subName)}</td>
+                                            <td class="py-3 px-4 whitespace-nowrap">
+                                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${m.stage.badge}">${m.stage.short}</span>
+                                            </td>
+                                            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(m.assignee || '—')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 9. MODAL ĐƠN HÀNG (CREATE / EDIT / DELETE)
+        // =========================================================================
+        function openOrderModal(orderId = null, defaultStage = 'design', defaultSubId = null) {
+            if (!state.selectedProjectId || appData.projects.length === 0) {
+                showToast('Vui lòng tạo một dự án trước khi tạo đơn hàng', 'error');
+                return;
+            }
+
+            const projSelect = document.getElementById('orderProjectId');
+            projSelect.innerHTML = appData.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+            const stageSelect = document.getElementById('orderStage');
+            stageSelect.innerHTML = STAGES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+            if (orderId) {
+                const o = appData.orders.find(x => x.id === orderId);
+                if (!o) return;
+                document.getElementById('orderModalTitle').textContent = `Cập Nhật Đơn Hàng: ${o.code}`;
+                document.getElementById('orderId').value = o.id;
+                projSelect.value = o.projectId;
+                populateModalSubProjects(o.subProjectId);
+                document.getElementById('orderCode').value = o.code || '';
+                document.getElementById('orderTitle').value = o.title || '';
+                stageSelect.value = o.stage || 'design';
+                document.getElementById('orderAssignee').value = o.assignee || '';
+                document.getElementById('orderDeadline').value = o.deadline || '';
+                document.getElementById('orderProgress').value = o.progress || 0;
+                document.getElementById('orderProgressDisplay').textContent = (o.progress || 0) + '%';
+                document.getElementById('orderBoardCode').value = o.boardCode || '';
+                document.getElementById('orderNotes').value = o.notes || '';
+                document.getElementById('orderFolderLink').value = o.folderLink || '';
+                state.modalMaterials = JSON.parse(JSON.stringify(o.materials || []));
+                state.modalChecklist = JSON.parse(JSON.stringify(o.checklist || []));
+                document.getElementById('deleteOrderBtn').classList.remove('hidden');
+                renderOrderAudit(o);
+            } else {
+                document.getElementById('orderModalTitle').textContent = 'Tạo Đơn Hàng Sản Xuất Mới';
+                document.getElementById('orderId').value = '';
+                projSelect.value = state.selectedProjectId;
+                const subToSelect = defaultSubId || (state.selectedSubProjectId !== 'ALL' ? state.selectedSubProjectId : null);
+                populateModalSubProjects(subToSelect);
+                document.getElementById('orderCode').value = 'DH-' + String(appData.orders.length + 1).padStart(2, '0');
+                document.getElementById('orderTitle').value = '';
+                stageSelect.value = defaultStage || 'design';
+                document.getElementById('orderAssignee').value = '';
+                document.getElementById('orderDeadline').value = getRelativeDate(7);
+                document.getElementById('orderProgress').value = 0;
+                document.getElementById('orderProgressDisplay').textContent = '0%';
+                document.getElementById('orderBoardCode').value = '';
+                document.getElementById('orderNotes').value = '';
+                document.getElementById('orderFolderLink').value = '';
+                state.modalMaterials = [];
+                state.modalChecklist = [];
+                document.getElementById('deleteOrderBtn').classList.add('hidden');
+                renderOrderAudit(null);
+            }
+
+            renderModalMaterials();
+            renderModalChecklist();
+            document.getElementById('orderModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // Project & Sub-project Modals (Add / Edit / Delete)
+        function openProjectModal(projectId = null) {
+            if (projectId) {
+                const proj = appData.projects.find(p => p.id === projectId);
+                if (!proj) return;
+                document.getElementById('projectModalTitle').textContent = 'Chỉnh Sửa Dự Án';
+                document.getElementById('projectModalSubmitBtn').textContent = 'Lưu Thay Đổi';
+                document.getElementById('editProjectId').value = proj.id;
+                document.getElementById('newProjectName').value = proj.name || '';
+                document.getElementById('newProjectLocation').value = proj.location || '';
+                document.getElementById('newProjectNotes').value = proj.notes || '';
+            } else {
+                document.getElementById('projectModalTitle').textContent = 'Tạo Dự Án Mới';
+                document.getElementById('projectModalSubmitBtn').textContent = 'Tạo Dự Án';
+                document.getElementById('editProjectId').value = '';
+                document.getElementById('newProjectName').value = '';
+                document.getElementById('newProjectLocation').value = '';
+                document.getElementById('newProjectNotes').value = '';
+            }
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        function saveProject(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editProjectId').value;
+            const name = document.getElementById('newProjectName').value.trim();
+            const location = document.getElementById('newProjectLocation').value.trim();
+            const notes = document.getElementById('newProjectNotes').value.trim();
+            if (!name) return;
+
+            if (editId) {
+                const proj = appData.projects.find(p => p.id === editId);
+                if (proj) {
+                    proj.name = name;
+                    proj.location = location;
+                    proj.notes = notes;
+                }
+                showToast(`Đã cập nhật dự án "${name}"`);
+            } else {
+                const newProjId = 'proj_' + Date.now();
+                appData.projects.push({ id: newProjId, name, location, notes });
+                appData.subProjects.push({ id: 'sub_' + Date.now(), projectId: newProjId, name: 'Hạng mục tổng thể', description: '' });
+                state.selectedProjectId = newProjId;
+                state.selectedSubProjectId = 'ALL';
+                showToast(`Đã tạo dự án "${name}"`);
+            }
+
+            saveData();
+            closeModal('projectModal');
+            updateAssigneeFilterOptions();
+            renderSidebar();
+            renderCurrentView();
+        }
+
+        function confirmDeleteProject(projectId) {
+            const proj = appData.projects.find(p => p.id === projectId);
+            if (!proj) return;
+            const subCount = appData.subProjects.filter(sp => sp.projectId === projectId).length;
+            const ordCount = appData.orders.filter(o => o.projectId === projectId).length;
+
+            document.getElementById('confirmDeleteTitle').textContent = `Xóa dự án "${proj.name}"?`;
+            document.getElementById('confirmDeleteMessage').innerHTML = 
+                `Hành động này sẽ xóa vĩnh viễn dự án <strong>${escapeHtml(proj.name)}</strong> cùng với <strong>${subCount} công trình con</strong> và <strong>${ordCount} đơn hàng</strong> bên trong.`;
+            
+            document.getElementById('confirmDeleteActionBtn').onclick = () => {
+                appData.projects = appData.projects.filter(p => p.id !== projectId);
+                appData.subProjects = appData.subProjects.filter(sp => sp.projectId !== projectId);
+                appData.orders = appData.orders.filter(o => o.projectId !== projectId);
+
+                if (state.selectedProjectId === projectId) {
+                    state.selectedProjectId = appData.projects[0]?.id || '';
+                    state.selectedSubProjectId = 'ALL';
+                }
+
+                saveData();
+                closeModal('confirmDeleteModal');
+                updateAssigneeFilterOptions();
+                renderSidebar();
+                renderCurrentView();
+                showToast(`Đã xóa dự án "${proj.name}"`, 'info');
+            };
+
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openSubProjectModal(subProjectId = null) {
+            if (!state.selectedProjectId) {
+                showToast('Vui lòng tạo hoặc chọn một dự án trước', 'error');
+                return;
+            }
+            const proj = appData.projects.find(p => p.id === state.selectedProjectId);
+            document.getElementById('subModalProjectName').textContent = proj ? proj.name : '';
+
+            if (subProjectId) {
+                const sp = appData.subProjects.find(s => s.id === subProjectId);
+                if (!sp) return;
+                document.getElementById('subProjectModalTitle').textContent = 'Chỉnh Sửa Công Trình Con / Căn';
+                document.getElementById('subProjectModalSubmitBtn').textContent = 'Lưu Thay Đổi';
+                document.getElementById('editSubProjectId').value = sp.id;
+                document.getElementById('newSubProjectName').value = sp.name || '';
+                document.getElementById('newSubProjectDesc').value = sp.description || '';
+            } else {
+                document.getElementById('subProjectModalTitle').textContent = 'Thêm Công Trình Con / Căn';
+                document.getElementById('subProjectModalSubmitBtn').textContent = 'Thêm Công Trình';
+                document.getElementById('editSubProjectId').value = '';
+                document.getElementById('newSubProjectName').value = '';
+                document.getElementById('newSubProjectDesc').value = '';
+            }
+            document.getElementById('subProjectModal').classList.remove('hidden');
+        }
+
+        function saveSubProject(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editSubProjectId').value;
+            const name = document.getElementById('newSubProjectName').value.trim();
+            const description = document.getElementById('newSubProjectDesc').value.trim();
+            if (!name) return;
+
+            if (editId) {
+                const sp = appData.subProjects.find(s => s.id === editId);
+                if (sp) {
+                    sp.name = name;
+                    sp.description = description;
+                }
+                showToast(`Đã cập nhật công trình con "${name}"`);
+            } else {
+                const newSubId = 'sub_' + Date.now();
+                appData.subProjects.push({ id: newSubId, projectId: state.selectedProjectId, name, description });
+                state.selectedSubProjectId = newSubId;
+                showToast(`Đã thêm "${name}"`);
+            }
+
+            saveData();
+            closeModal('subProjectModal');
+            renderSidebar();
+            renderCurrentView();
+        }
+
+        function confirmDeleteSubProject(subProjectId) {
+            const sp = appData.subProjects.find(s => s.id === subProjectId);
+            if (!sp) return;
+            const ordCount = appData.orders.filter(o => o.subProjectId === subProjectId).length;
+
+            document.getElementById('confirmDeleteTitle').textContent = `Xóa "${sp.name}"?`;
+            document.getElementById('confirmDeleteMessage').innerHTML = 
+                `Hành động này sẽ xóa vĩnh viễn công trình con <strong>${escapeHtml(sp.name)}</strong> và <strong>${ordCount} đơn hàng</strong> thuộc căn này.`;
+            
+            document.getElementById('confirmDeleteActionBtn').onclick = () => {
+                appData.subProjects = appData.subProjects.filter(s => s.id !== subProjectId);
+                appData.orders = appData.orders.filter(o => o.subProjectId !== subProjectId);
+
+                if (state.selectedSubProjectId === subProjectId) {
+                    state.selectedSubProjectId = 'ALL';
+                }
+
+                saveData();
+                closeModal('confirmDeleteModal');
+                renderSidebar();
+                renderCurrentView();
+                showToast(`Đã xóa công trình con "${sp.name}"`, 'info');
+            };
+
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function populateModalSubProjects(selectedSubId = null) {
+            const projId = document.getElementById('orderProjectId').value;
+            const subs = appData.subProjects.filter(sp => sp.projectId === projId);
+            const subSelect = document.getElementById('orderSubProjectId');
+            subSelect.innerHTML = subs.map(sp => `<option value="${sp.id}">${escapeHtml(sp.name)}</option>`).join('');
+            if (selectedSubId && subs.some(s => s.id === selectedSubId)) {
+                subSelect.value = selectedSubId;
+            }
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.add('hidden');
+        }
+
+        // Material Tags in Modal
+        function renderModalMaterials() {
+            const list = document.getElementById('modalMaterialsList');
+            if (state.modalMaterials.length === 0) {
+                list.innerHTML = `<span class="text-xs text-slate-400 italic">Chưa thêm phụ kiện / vật tư đi kèm (Sắt, Da, Sơn, Kính, Giấy dán...)</span>`;
+                return;
+            }
+            list.innerHTML = state.modalMaterials.map((m, idx) => {
+                const cls = MATERIAL_COLORS[m.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+                return `
+                    <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-medium ${cls}">
+                        <strong>${escapeHtml(m.type)}:</strong> ${escapeHtml(m.value)}
+                        <button type="button" onclick="removeMaterialTag(${idx})" class="hover:text-rose-600 ml-0.5">&times;</button>
+                    </span>
+                `;
+            }).join('');
+        }
+
+        function addMaterialTag() {
+            const type = document.getElementById('newMaterialType').value;
+            const input = document.getElementById('newMaterialValue');
+            const val = input.value.trim();
+            if (!val) return;
+            state.modalMaterials.push({ type, value: val });
+            input.value = '';
+            renderModalMaterials();
+        }
+
+        function removeMaterialTag(idx) {
+            state.modalMaterials.splice(idx, 1);
+            renderModalMaterials();
+        }
+
+        // Checklist in Modal
+        function renderModalChecklist() {
+            const container = document.getElementById('modalChecklist');
+            if (state.modalChecklist.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 italic">Chưa có đầu việc kiểm tra con.</div>`;
+                return;
+            }
+            container.innerHTML = state.modalChecklist.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/70">
+                    <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer flex-1">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem(${idx})" class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span class="${item.done ? 'line-through text-slate-400' : 'font-medium'}">${escapeHtml(item.text)}</span>
+                    </label>
+                    <button type="button" onclick="removeChecklistItem(${idx})" class="text-slate-400 hover:text-rose-600 text-xs px-1">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function addChecklistItem() {
+            const input = document.getElementById('newChecklistText');
+            const text = input.value.trim();
+            if (!text) return;
+            state.modalChecklist.push({ text, done: false });
+            input.value = '';
+            recalcProgressFromChecklist();
+            renderModalChecklist();
+        }
+
+        function toggleChecklistItem(idx) {
+            state.modalChecklist[idx].done = !state.modalChecklist[idx].done;
+            recalcProgressFromChecklist();
+            renderModalChecklist();
+        }
+
+        function removeChecklistItem(idx) {
+            state.modalChecklist.splice(idx, 1);
+            recalcProgressFromChecklist();
+            renderModalChecklist();
+        }
+
+        function recalcProgressFromChecklist() {
+            if (state.modalChecklist.length === 0) return;
+            const doneCount = state.modalChecklist.filter(c => c.done).length;
+            const pct = Math.round((doneCount / state.modalChecklist.length) * 100);
+            document.getElementById('orderProgress').value = pct;
+            document.getElementById('orderProgressDisplay').textContent = pct + '%';
+        }
+
+        function saveOrder(e) {
+            e.preventDefault();
+            const id = document.getElementById('orderId').value;
+            const payload = {
+                projectId: document.getElementById('orderProjectId').value,
+                subProjectId: document.getElementById('orderSubProjectId').value,
+                code: document.getElementById('orderCode').value.trim(),
+                title: document.getElementById('orderTitle').value.trim(),
+                stage: document.getElementById('orderStage').value,
+                assignee: document.getElementById('orderAssignee').value.trim(),
+                deadline: document.getElementById('orderDeadline').value,
+                progress: Number(document.getElementById('orderProgress').value),
+                boardCode: document.getElementById('orderBoardCode').value.trim(),
+                notes: document.getElementById('orderNotes').value.trim(),
+                folderLink: document.getElementById('orderFolderLink').value.trim(),
+                materials: state.modalMaterials,
+                checklist: state.modalChecklist
+            };
+
+            if (id) {
+                const idx = appData.orders.findIndex(o => o.id === id);
+                if (idx !== -1) {
+                    const old = appData.orders[idx];
+                    const changes = [];
+                    if (old.stage !== payload.stage) {
+                        const sOld = STAGES.find(s => s.id === old.stage)?.short || old.stage;
+                        const sNew = STAGES.find(s => s.id === payload.stage)?.short || payload.stage;
+                        changes.push(`giai đoạn (${sOld} → ${sNew})`);
+                    }
+                    if (Number(old.progress) !== Number(payload.progress)) changes.push(`tiến độ (${old.progress}% → ${payload.progress}%)`);
+                    if (old.boardCode !== payload.boardCode) changes.push('mã ván chính');
+                    if (old.folderLink !== payload.folderLink) changes.push('link thư mục');
+                    if (old.title !== payload.title) changes.push('tên đơn hàng');
+                    const desc = changes.length ? `Cập nhật: ${changes.join(', ')}` : 'Cập nhật thông tin đơn hàng';
+
+                    appData.orders[idx] = { ...old, ...payload };
+                    addAuditLog(appData.orders[idx], desc);
+                }
+                showToast(`Đã cập nhật đơn hàng "${payload.code}"`);
+            } else {
+                const newOrder = {
+                    id: 'ord_' + Date.now(),
+                    ...payload,
+                    createdBy: currentUser ? `${currentUser.fullName} (${currentUser.role})` : 'Khách'
+                };
+                addAuditLog(newOrder, 'Tạo mới đơn hàng');
+                appData.orders.push(newOrder);
+                showToast(`Đã tạo đơn hàng "${payload.code}"`);
+            }
+
+            saveData();
+            closeOrderModal();
+            updateAssigneeFilterOptions();
+            renderSidebar();
+            renderCurrentView();
+        }
+
+        function openCurrentOrderLink() {
+            const url = document.getElementById('orderFolderLink').value.trim();
+            if (!url) {
+                showToast('Chưa có đường link thư mục nào!', 'info');
+                return;
+            }
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function deleteCurrentOrder() {
+            const id = document.getElementById('orderId').value;
+            if (!id) return;
+            appData.orders = appData.orders.filter(o => o.id !== id);
+            saveData();
+            closeOrderModal();
+            renderSidebar();
+            renderCurrentView();
+            showToast('Đã xóa đơn hàng', 'info');
+        }
+
+        // Project & Sub-project Modals
+        function openProjectModal() {
+            document.getElementById('newProjectName').value = '';
+            document.getElementById('newProjectLocation').value = '';
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        function saveNewProject(e) {
+            e.preventDefault();
+            const name = document.getElementById('newProjectName').value.trim();
+            const location = document.getElementById('newProjectLocation').value.trim();
+            if (!name) return;
+
+            const newProjId = 'proj_' + Date.now();
+            appData.projects.push({ id: newProjId, name, location });
+            // Tạo sẵn 1 công trình con mặc định
+            appData.subProjects.push({ id: 'sub_' + Date.now(), projectId: newProjId, name: 'Hạng mục tổng thể' });
+
+            state.selectedProjectId = newProjId;
+            state.selectedSubProjectId = 'ALL';
+            saveData();
+            closeModal('projectModal');
+            renderSidebar();
+            renderCurrentView();
+            showToast(`Đã tạo dự án "${name}"`);
+        }
+
+        function openSubProjectModal() {
+            const proj = appData.projects.find(p => p.id === state.selectedProjectId);
+            document.getElementById('subModalProjectName').textContent = proj ? proj.name : '';
+            document.getElementById('newSubProjectName').value = '';
+            document.getElementById('subProjectModal').classList.remove('hidden');
+        }
+
+        function saveNewSubProject(e) {
+            e.preventDefault();
+            const name = document.getElementById('newSubProjectName').value.trim();
+            if (!name) return;
+
+            const newSubId = 'sub_' + Date.now();
+            appData.subProjects.push({ id: newSubId, projectId: state.selectedProjectId, name });
+            state.selectedSubProjectId = newSubId;
+            saveData();
+            closeModal('subProjectModal');
+            renderSidebar();
+            renderCurrentView();
+            showToast(`Đã thêm "${name}"`);
+        }
+
+        function openConfirmResetModal() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            document.getElementById('confirmResetModal').classList.remove('hidden');
+        }
+
+        function resetToDefaultData() {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            state.selectedProjectId = appData.projects[0].id;
+            state.selectedSubProjectId = 'ALL';
+            saveData();
+            closeModal('confirmResetModal');
+            updateAssigneeFilterOptions();
+            renderSidebar();
+            renderCurrentView();
+            showToast('Đã khôi phục dữ liệu mẫu Dự án Tiamora');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 10. EXPORT CSV / JSON & HELPER UTILITIES
+        // =========================================================================
+        function exportCSV() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            const orders = getFilteredOrders();
+            const headers = ['Mã Đơn', 'Dự Án', 'Công Trình Con', 'Tên Đơn Hàng', 'Giai Đoạn', 'Mã Ván Chính', 'Phụ Kiện & Vật Tư', 'Phụ Trách', 'Hạn Chót', 'Tiến Độ (%)', 'Link Thư Mục'];
+            
+            const csvRows = [headers.join(',')];
+            orders.forEach(o => {
+                const proj = appData.projects.find(p => p.id === o.projectId)?.name || '';
+                const sub = appData.subProjects.find(sp => sp.id === o.subProjectId)?.name || '';
+                const st = STAGES.find(s => s.id === o.stage)?.name || '';
+                const mats = (o.materials || []).map(m => `${m.type}: ${m.value}`).join(' | ');
+                
+                const row = [o.code, proj, sub, o.title, st, o.boardCode, mats, o.assignee, o.deadline, o.progress, o.folderLink]
+                    .map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+                csvRows.push(row.join(','));
+            });
+
+            // Thêm BOM \uFEFF để Excel hiển thị chuẩn tiếng Việt UTF-8
+            const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Bao_Cao_San_Xuat_Noi_That_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file báo cáo Excel (CSV)');
+        }
+
+        function exportJSON() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Backup_WorkPlus_NoiThat_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải xuống bản sao lưu JSON');
+        }
+
+        function getDeadlineStatus(deadlineStr, isCompleted) {
+            if (!deadlineStr) return { type: 'none', label: '', badge: '' };
+            if (isCompleted) return { type: 'done', label: 'Hoàn thành', badge: 'bg-emerald-50 text-emerald-700' };
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const dl = new Date(deadlineStr);
+            dl.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.round((dl - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) {
+                return { type: 'overdue', label: `Trễ ${Math.abs(diffDays)} ngày`, badge: 'bg-rose-100 text-rose-700' };
+            } else if (diffDays <= 3) {
+                return { type: 'soon', label: diffDays === 0 ? 'Hôm nay' : `Còn ${diffDays} ngày`, badge: 'bg-amber-100 text-amber-800' };
+            }
+            return { type: 'normal', label: `Còn ${diffDays} ngày`, badge: 'bg-slate-100 text-slate-600' };
+        }
+
+        function formatShortDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            return `${parts[2]}/${parts[1]}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-slate-800' : 'bg-indigo-600');
+            toast.className = `${bg} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
